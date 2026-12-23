@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ dataset.name }} - Data Story Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ dataset.name }}</h1>
+    <p class="muted">{{ dataset.source }} - added {{ dataset.created_at[:10] }} - {{ dataset.profile.row_count }} rows, {{ dataset.profile.column_count }} columns</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('new_chart', dataset_id=dataset.id) }}">Build a chart</a>
+</div>
+
+<section class="card">
+  <h2>Column profile</h2>
+  <div class="table-wrap">
+  <table class="matrix">
+    <thead><tr><th>Column</th><th>Type</th><th>Count</th><th>Null %</th><th>Distinct</th><th>Summary</th></tr></thead>
+    <tbody>
+    {% for col in dataset.profile.columns %}
+    <tr>
+      <td><strong>{{ col.name }}</strong></td>
+      <td><span class="chip">{{ col.type }}</span></td>
+      <td>{{ col.count }}</td>
+      <td>{{ col.null_pct }}%</td>
+      <td>{{ col.distinct }}</td>
+      <td class="small">
+        {% if col.type == 'numeric' %}min {{ col.min }}, max {{ col.max }}, mean {{ col.mean }}, median {{ col.median }}
+        {% elif col.type == 'date' %}{{ col.min }} to {{ col.max }}
+        {% elif col.top_values %}{% for tv in col.top_values %}{{ tv.value }} ({{ tv.count }}){% if not loop.last %}, {% endif %}{% endfor %}
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Recommended charts</h2>
+  <p class="small muted">Fixed rules over the profile above - each one says why it fits.</p>
+  {% for rec in recommendations %}
+  <article class="rec-card">
+    <div class="rec-head"><strong>{{ rec.title }}</strong> <span class="chip">{{ rec.chart_type }}</span></div>
+    <p class="small muted">{{ rec.reason }}</p>
+    <div class="chart-box">{{ previews[loop.index0]|safe }}</div>
+    <form method="post" action="{{ url_for('story_add_chart', story_id=0) }}" class="add-to-story" data-rec="{{ loop.index0 }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="dataset_id" value="{{ dataset.id }}">
+      <input type="hidden" name="chart_type" value="{{ rec.chart_type }}">
+      <input type="hidden" name="x" value="{{ rec.x }}">
+      <input type="hidden" name="y" value="{{ rec.y }}">
+      <input type="hidden" name="agg" value="{{ rec.agg }}">
+      <input type="hidden" name="title" value="{{ rec.title }}">
+      <label class="inline-label">Add to story
+        <select name="story_id_select" required>
+          <option value="">Choose a story...</option>
+          {% for s in stories %}<option value="{{ s.id }}">{{ s.title }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="btn" type="submit">Add to story</button>
+      <a class="btn" href="{{ url_for('new_chart', dataset_id=dataset.id, chart_type=rec.chart_type, x=rec.x, y=rec.y, agg=rec.agg, title=rec.title) }}">Customize</a>
+    </form>
+  </article>
+  {% else %}
+  <p class="muted">No recommendations for this profile.</p>
+  {% endfor %}
+  {% if not stories %}<p class="small muted">Create a story first from the <a href="{{ url_for('stories') }}">Stories page</a>, then come back to add charts.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Saved charts from this dataset</h2>
+  {% if charts %}
+  <ul class="session-list">
+    {% for c in charts %}
+    <li>
+      <span>{{ c.title }}</span>
+      <span class="chip">{{ c.spec.chart_type }}</span>
+      <span class="muted small">{{ c.spec.y or 'count' }} by {{ c.spec.x }} ({{ c.spec.agg }})</span>
+      <span class="spacer"></span>
+      <form class="inline" method="post" action="{{ url_for('delete_chart', chart_id=c.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-btn danger" type="submit">Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No saved charts yet. Use the chart builder or a recommendation above.</p>
+  {% endif %}
+</section>
+
+<form method="post" action="{{ url_for('delete_dataset', dataset_id=dataset.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn" type="submit">Delete this dataset</button>
+</form>
+<script>
+  // Point each "Add to story" form at the chosen story before submit.
+  document.querySelectorAll('.add-to-story').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      var sel = form.querySelector('select[name="story_id_select"]');
+      if (!sel.value) { e.preventDefault(); sel.focus(); return; }
+      form.action = '/stories/' + sel.value + '/add-chart';
+    });
+  });
+</script>
+{% endblock %}

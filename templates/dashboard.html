@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Your studio</h1>
+    <p class="muted">{{ tagline }}</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('new_dataset') }}">Upload a CSV</a>
+</div>
+
+<section class="stat-grid">
+  <div class="card stat"><span class="stat-num">{{ stats.datasets }}</span><span class="muted">datasets</span></div>
+  <div class="card stat"><span class="stat-num">{{ stats.charts }}</span><span class="muted">charts built</span></div>
+  <div class="card stat"><span class="stat-num">{{ stats.stories }}</span><span class="muted">stories</span></div>
+</section>
+
+<section class="card">
+  <h2>Recent datasets</h2>
+  {% if datasets %}
+  <ul class="session-list">
+    {% for d in datasets %}
+    <li>
+      <a href="{{ url_for('dataset_detail', dataset_id=d.id) }}">{{ d.name }}</a>
+      <span class="chip">{{ d.source }}</span>
+      <span class="muted small">{{ d.profile.row_count }} rows, {{ d.profile.column_count }} columns</span>
+      <span class="spacer"></span>
+      <span class="muted small">{{ d.created_at[:10] }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Nothing yet. <a href="{{ url_for('new_dataset') }}">Upload your first CSV</a> - a bundled sample takes seconds.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Recent stories</h2>
+  {% if stories %}
+  <ul class="session-list">
+    {% for s in stories %}
+    <li>
+      <a href="{{ url_for('story_view', story_id=s.id) }}">{{ s.title }}</a>
+      <span class="muted small">{{ s.blocks|length }} blocks</span>
+      <span class="spacer"></span>
+      <a href="{{ url_for('story_builder', story_id=s.id) }}">Edit</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No stories yet. Open a dataset, save a chart, then assemble a story from it.</p>
+  {% endif %}
+</section>
+{% endblock %}

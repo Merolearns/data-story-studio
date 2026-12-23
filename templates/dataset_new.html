@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}New dataset - Data Story Studio{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>New dataset</h1>
+<p class="muted">Upload a .csv file, paste CSV text, or start from a bundled sample. Limits: 1 MB, 5,000 rows, 40 columns. Ragged rows are rejected with the row number.</p></div></div>
+<section class="card">
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Dataset name (optional) <input type="text" name="name" placeholder="Q3 sales export"></label>
+    <fieldset>
+      <legend>Start from a sample</legend>
+      {% for key, (label, filename) in samples.items() %}
+      <label class="choice"><input type="radio" name="sample" value="{{ key }}"> {{ label }} <span class="muted small">({{ filename }})</span></label>
+      {% endfor %}
+      <label class="choice"><input type="radio" name="sample" value="" checked> Use my file / pasted text instead</label>
+    </fieldset>
+    <label>CSV file <input type="file" name="file" accept=".csv,text/csv"></label>
+    <label>Or paste CSV text <textarea name="text" rows="10" placeholder="date,region,revenue&#10;2026-01-01,North,1200"></textarea></label>
+    <button class="btn primary" type="submit">Profile this dataset</button>
+  </form>
+</section>
+{% endblock %}

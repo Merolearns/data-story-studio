@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ "Log in" if mode == "login" else "Sign up" }} - Data Story Studio{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>{{ "Welcome back" if mode == "login" else "Create an account" }}</h1>
+  <p class="muted">{{ tagline }}</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Email <input type="email" name="email" required autocomplete="email"></label>
+    <label>Password <input type="password" name="password" required
+      autocomplete="{{ 'current-password' if mode == 'login' else 'new-password' }}"></label>
+    <button class="btn primary wide" type="submit">{{ "Log in" if mode == "login" else "Create account" }}</button>
+  </form>
+  {% if mode == "login" %}
+  <p class="small muted">Demo account: <code>demo@datastory.local</code> / <code>demo1234</code></p>
+  <p class="small">New here? <a href="{{ url_for('signup') }}">Create an account</a></p>
+  {% else %}
+  <p class="small">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Chart builder - {{ dataset.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Chart builder</h1><p class="muted">Dataset: <a href="{{ url_for('dataset_detail', dataset_id=dataset.id) }}">{{ dataset.name }}</a> - preview updates as you change the form.</p></div>
+</div>
+<div class="detail-grid">
+  <section class="card">
+    <h2>Settings</h2>
+    <form method="post" id="chart-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Chart type
+        <select name="chart_type" id="f-type">
+          {% for t in chart_types %}<option value="{{ t }}" {{ 'selected' if spec.chart_type == t }}>{{ t }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>X column
+        <select name="x" id="f-x">
+          {% for c in columns %}<option value="{{ c }}" {{ 'selected' if spec.x == c }}>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Y column (leave empty for counts / histogram)
+        <select name="y" id="f-y">
+          <option value="" {{ 'selected' if not spec.y }}>(none)</option>
+          {% for c in columns %}<option value="{{ c }}" {{ 'selected' if spec.y == c }}>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Aggregation
+        <select name="agg" id="f-agg">
+          {% for a in aggregations %}<option value="{{ a }}" {{ 'selected' if spec.agg == a }}>{{ a }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Title <input type="text" name="title" id="f-title" value="{{ spec.title }}" placeholder="Revenue by region"></label>
+      <button class="btn" type="submit" formaction="" formmethod="get">Preview</button>
+      <button class="btn primary" type="submit">Save chart</button>
+    </form>
+    <p class="small muted">Preview uses GET so nothing is saved until you press Save chart. The live preview below also refreshes via the JSON API as you change fields.</p>
+  </section>
+  <section class="card">
+    <h2>Preview</h2>
+    <div class="chart-box" id="preview-box">{{ preview|safe }}</div>
+  </section>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('preview-box');
+    var csrf = document.querySelector('#chart-form input[name="csrf_token"]').value;
+    var datasetId = {{ dataset.id }};
+    function refresh() {
+      var payload = {
+        dataset_id: datasetId, csrf_token: csrf,
+        chart_type: document.getElementById('f-type').value,
+        x: document.getElementById('f-x').value,
+        y: document.getElementById('f-y').value,
+        agg: document.getElementById('f-agg').value,
+        title: document.getElementById('f-title').value
+      };
+      fetch('/api/chart-preview', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (data.svg) box.innerHTML = data.svg;
+      }).catch(function () {});
+    }
+    ['f-type', 'f-x', 'f-y', 'f-agg'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', refresh);
+    });
+    document.getElementById('f-title').addEventListener('change', refresh);
+  })();
+</script>
+{% endblock %}

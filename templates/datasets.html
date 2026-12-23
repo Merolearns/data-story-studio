@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Datasets - Data Story Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Datasets</h1><p class="muted">Every CSV you upload, profiled automatically.</p></div>
+  <a class="btn primary" href="{{ url_for('new_dataset') }}">New dataset</a>
+</div>
+<section class="card">
+  {% if datasets %}
+  <ul class="session-list">
+    {% for d in datasets %}
+    <li>
+      <a href="{{ url_for('dataset_detail', dataset_id=d.id) }}">{{ d.name }}</a>
+      <span class="chip">{{ d.source }}</span>
+      <span class="muted small">{{ d.profile.row_count }} rows, {{ d.profile.column_count }} columns</span>
+      <span class="spacer"></span>
+      <span class="muted small">{{ d.created_at[:10] }}</span>
+      <form class="inline" method="post" action="{{ url_for('delete_dataset', dataset_id=d.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-btn danger" type="submit">Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No datasets yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

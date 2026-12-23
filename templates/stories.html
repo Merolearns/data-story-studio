@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Stories - Data Story Studio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stories</h1><p class="muted">One-page stories assembled from your charts and text.</p></div>
+</div>
+<section class="card">
+  <h2>New story</h2>
+  <form method="post" action="{{ url_for('new_story') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="title" placeholder="Story title" required>
+    <button class="btn primary" type="submit">Create story</button>
+  </form>
+</section>
+<section class="card">
+  {% if stories %}
+  <ul class="session-list">
+    {% for s in stories %}
+    <li>
+      <a href="{{ url_for('story_view', story_id=s.id) }}">{{ s.title }}</a>
+      <span class="muted small">{{ s.blocks|length }} blocks - {{ s.created_at[:10] }}</span>
+      <span class="spacer"></span>
+      <a href="{{ url_for('story_builder', story_id=s.id) }}">Edit</a>
+      <a href="{{ url_for('story_export_md', story_id=s.id) }}">Markdown</a>
+      <a href="{{ url_for('story_export_html', story_id=s.id) }}">HTML</a>
+      <form class="inline" method="post" action="{{ url_for('delete_story', story_id=s.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-btn danger" type="submit">Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No stories yet. Create one above, then add charts from a dataset page.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Data Story Studio{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem('dss-theme') || 'light';
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark"></span>Data Story Studio</a>
+    <nav>
+      {% if user %}
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('datasets') }}">Datasets</a>
+      <a href="{{ url_for('new_dataset') }}">New dataset</a>
+      <a href="{{ url_for('stories') }}">Stories</a>
+      <form class="inline" method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="link-btn" type="submit">Log out</button>
+      </form>
+      {% endif %}
+      <button id="theme-toggle" class="link-btn" type="button" aria-label="Toggle dark mode">Dark</button>
+    </nav>
+  </header>
+  <main class="container">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ category }}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">Data Story Studio - deterministic CSV profiling and charts, no model calls. {{ tagline }}</footer>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

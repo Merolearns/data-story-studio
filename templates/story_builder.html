@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Build: {{ story.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ story.title }}</h1><p class="muted">Drag blocks to reorder, or use the up/down buttons. Changes save on drop.</p></div>
+  <div>
+    <a class="btn" href="{{ url_for('story_view', story_id=story.id) }}">View story</a>
+    <a class="btn" href="{{ url_for('story_export_md', story_id=story.id) }}">Export Markdown</a>
+    <a class="btn" href="{{ url_for('story_export_html', story_id=story.id) }}">Export HTML</a>
+  </div>
+</div>
+
+<section class="card">
+  <form method="post" action="{{ url_for('story_rename', story_id=story.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="title" value="{{ story.title }}">
+    <button class="btn" type="submit">Rename</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Blocks</h2>
+  <div id="block-list" data-story-id="{{ story.id }}" data-csrf="{{ csrf_token() }}">
+    {% for block in rendered %}
+    <article class="story-block" draggable="true" data-index="{{ block.index }}">
+      <div class="block-head">
+        <span class="drag-handle" title="Drag to reorder">Drag</span>
+        <span class="chip">{{ block.kind }}</span>
+        <span class="spacer"></span>
+        <form class="inline" method="post" action="{{ url_for('story_move_block', story_id=story.id, index=block.index) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="direction" value="up">
+          <button class="link-btn" type="submit">Up</button>
+        </form>
+        <form class="inline" method="post" action="{{ url_for('story_move_block', story_id=story.id, index=block.index) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="direction" value="down">
+          <button class="link-btn" type="submit">Down</button>
+        </form>
+        <form class="inline" method="post" action="{{ url_for('story_delete_block', story_id=story.id, index=block.index) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="link-btn danger" type="submit">Remove</button>
+        </form>
+      </div>
+      {% if block.kind == 'text' %}
+        {% if block.heading %}<h3>{{ block.heading }}</h3>{% endif %}
+        <p>{{ block.text }}</p>
+      {% else %}
+        {% if block.chart %}<p><strong>{{ block.chart.title }}</strong></p>
+        <div class="chart-box">{{ block.svg|safe }}</div>
+        {% else %}<p class="muted">Chart no longer available.</p>{% endif %}
+      {% endif %}
+    </article>
+    {% else %}
+    <p class="muted">No blocks yet. Add a chart or a text block below.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="detail-grid">
+  <section class="card">
+    <h2>Add a saved chart</h2>
+    {% if charts %}
+    <form method="post" action="{{ url_for('story_add_chart', story_id=story.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Chart
+        <select name="chart_id" required>
+          {% for c in charts %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="btn primary" type="submit">Add chart block</button>
+    </form>
+    {% else %}
+    <p class="muted">No saved charts yet. Build one from a <a href="{{ url_for('datasets') }}">dataset</a>.</p>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Add a text block</h2>
+    <form method="post" action="{{ url_for('story_add_text', story_id=story.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Heading (optional) <input type="text" name="heading"></label>
+      <label>Text <textarea name="text" rows="4" placeholder="What should the reader take away?"></textarea></label>
+      <button class="btn primary" type="submit">Add text block</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
