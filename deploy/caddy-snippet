@@ -1,0 +1,5 @@
+# Add to the host Caddyfile, then validate and reload Caddy.
+data-story-studio.40.160.149.104.nip.io {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:5008
+}
